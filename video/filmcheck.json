@@ -1,0 +1,17 @@
+{
+  "input": "b35c871b68943691069483dc52dcc0dad0ccd90e32193563fb83cf3f7fff5c1b",
+  "checks": {
+    "rust": {
+      "after_1": "4b7fe1ce64efc9896c0e07f547b4f53838d6f21547ff2a356087f9d9fa4f9827",
+      "after_2": "004125263c3f9b5b2dde7ebb7405c375362573e415ed07783c8fe405cda4c947"
+    },
+    "blood": {
+      "after_1": "4b7fe1ce64efc9896c0e07f547b4f53838d6f21547ff2a356087f9d9fa4f9827",
+      "after_2": "004125263c3f9b5b2dde7ebb7405c375362573e415ed07783c8fe405cda4c947"
+    },
+    "rattle": {
+      "after_1": "4b7fe1ce64efc9896c0e07f547b4f53838d6f21547ff2a356087f9d9fa4f9827",
+      "after_2": "004125263c3f9b5b2dde7ebb7405c375362573e415ed07783c8fe405cda4c947"
+    }
+  }
+}

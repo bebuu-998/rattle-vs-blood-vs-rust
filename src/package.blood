@@ -1,0 +1,5 @@
+Package {
+    name: "pixels"
+    version: "0.1.0"
+    entry: "pixels.main"
+}

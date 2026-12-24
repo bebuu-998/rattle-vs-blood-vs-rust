@@ -1,0 +1,99 @@
+namespace pixels
+
+pub fn run() needs { std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError } {
+    let bytes = std.bytes.Bytes.with_capacity(8000000)
+    while std.sys.Stdio.read_in(mut bytes)? > 0 {}
+    assert bytes.len() == 8000000
+    let input = std.buf.filled(1000000, 0u64)
+    let j: u64 = 0
+    while j < 1000000 {
+        input[j] = std.bytes.load_u64_le(bytes.view_of(), j * 8)
+        j += 1
+    }
+    let rows = std.buf.filled(1000000, 0u64)
+    let out = std.buf.filled(1000000, 0u64)
+    let pos = std.buf.filled(1000, 0u64)
+    let ticks = std.buf.filled(32, 0u64)
+    for trial: u64 in 0..2 {
+        let begin = std.sys.Clock.now()
+        let i: u64 = 0
+        while i < 1000 { pos[i] = 0; i += 1 }
+        i = 0
+        while i < 1000000 {
+            let k = input[i] >> 34
+            pos[k] += 1
+            i += 1
+        }
+        let at: u64 = 0
+        i = 0
+        while i < 1000 {
+            let size = pos[i]
+            pos[i] = at
+            at += size
+            i += 1
+        }
+        ticks[1] = std.sys.Clock.now() - begin
+        i = 0
+        for step: u64 in 1..11 {
+            let end = step * 100000
+            while i < end {
+                let px = input[i]
+                let k = px >> 34
+                rows[pos[k]] = px
+                pos[k] += 1
+                i += 1
+            }
+            ticks[step + 1] = std.sys.Clock.now() - begin
+        }
+        let start: u64 = 0
+        for step: u64 in 1..21 {
+            let end = step * 50000
+            while start < end {
+                i = 0
+                while i < 1000 { pos[i] = 0; i += 1 }
+                i = start
+                while i < start + 1000 {
+                    let k = (rows[i] >> 24) & 1023
+                    pos[k] += 1
+                    i += 1
+                }
+                at = start
+                i = 0
+                while i < 1000 {
+                    let size = pos[i]
+                    pos[i] = at
+                    at += size
+                    i += 1
+                }
+                i = start
+                while i < start + 1000 {
+                    let px = rows[i]
+                    let k = (px >> 24) & 1023
+                    out[pos[k]] = px
+                    pos[k] += 1
+                    i += 1
+                }
+                start += 1000
+            }
+            ticks[step + 11] = std.sys.Clock.now() - begin
+        }
+        if trial == 0 {
+            i = 0
+            while i < 1000000 { ticks[0] += out[i]; i += 1 }
+        }
+    }
+    let reply = std.bytes.Bytes.with_capacity(16000256)
+    for i: u64 in 0..32 { reply.push_u64_le(ticks[i]) }
+    for i: u64 in 0..1000000 { reply.push_u64_le(rows[i]) }
+    for i: u64 in 0..1000000 { reply.push_u64_le(out[i]) }
+    std.sys.Stdio.write_out(reply.view_of())?
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Clock } {
+    try {
+        run()?
+        0
+    } catch {
+        std.sys.IoError { .. } => 1,
+    }
+}

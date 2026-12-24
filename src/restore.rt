@@ -1,0 +1,92 @@
+// Same source for Rust and Rattle. 1,000,000 little-endian records.
+// (row << 34) | (column << 24) | 0xRRGGBB
+use std::io::{self, Read, Write};
+use std::time::Instant;
+
+fn main() {
+    let mut bytes = Vec::new();
+    io::stdin().read_to_end(&mut bytes).unwrap();
+    assert_eq!(bytes.len(), 8000000);
+    let mut input = Vec::with_capacity(1000000);
+    for b in bytes.chunks_exact(8) {
+        input.push(usize::from_le_bytes([b[0],b[1],b[2],b[3],b[4],b[5],b[6],b[7]]));
+    }
+    let mut rows = vec![0usize; 1000000];
+    let mut out = vec![0usize; 1000000];
+    let mut pos = vec![0usize; 1000];
+    let mut ticks = vec![0usize; 32];
+    for trial in 0..2 {
+        let begin = Instant::now();
+        let mut i = 0;
+        while i < 1000 { pos[i] = 0; i += 1; }
+        i = 0;
+        while i < 1000000 {
+            let k = input[i] >> 34;
+            pos[k] += 1;
+            i += 1;
+        }
+        let mut at = 0;
+        i = 0;
+        while i < 1000 {
+            let size = pos[i];
+            pos[i] = at;
+            at += size;
+            i += 1;
+        }
+        ticks[1] = begin.elapsed().as_nanos() as usize;
+        i = 0;
+        for step in 1..11 {
+            let end = step * 100000;
+            while i < end {
+                let px = input[i];
+                let k = px >> 34;
+                rows[pos[k]] = px;
+                pos[k] += 1;
+                i += 1;
+            }
+            ticks[step + 1] = begin.elapsed().as_nanos() as usize;
+        }
+        let mut start = 0;
+        for step in 1..21 {
+            let end = step * 50000;
+            while start < end {
+                i = 0;
+                while i < 1000 { pos[i] = 0; i += 1; }
+                i = start;
+                while i < start + 1000 {
+                    let k = (rows[i] >> 24) & 1023;
+                    pos[k] += 1;
+                    i += 1;
+                }
+                at = start;
+                i = 0;
+                while i < 1000 {
+                    let size = pos[i];
+                    pos[i] = at;
+                    at += size;
+                    i += 1;
+                }
+                i = start;
+                while i < start + 1000 {
+                    let px = rows[i];
+                    let k = (px >> 24) & 1023;
+                    out[pos[k]] = px;
+                    pos[k] += 1;
+                    i += 1;
+                }
+                start += 1000;
+            }
+            ticks[step + 11] = begin.elapsed().as_nanos() as usize;
+        }
+        if trial == 0 {
+            // Consume the untimed warm-up, outside the measured interval.
+            i = 0;
+            while i < 1000000 { ticks[0] += out[i]; i += 1; }
+        }
+    }
+    let mut reply = Vec::with_capacity(16000256);
+    for &v in &ticks { reply.extend_from_slice(&v.to_le_bytes()); }
+    for &v in &rows { reply.extend_from_slice(&v.to_le_bytes()); }
+    for &v in &out { reply.extend_from_slice(&v.to_le_bytes()); }
+    io::stdout().write_all(&reply).unwrap();
+}
